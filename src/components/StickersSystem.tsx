@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { 
-  Printer, Barcode, PlusCircle, CheckCircle2, 
-  AlertCircle
-} from 'lucide-react';
+import { Printer, Barcode, PlusCircle, CheckCircle2, AlertCircle } from 'lucide-react';
 
 const CITIES = [
-  "بغداد", "البصرة", "أربيل", "النجف", "كربلاء", "نينوى", 
-  "السليمانية", "بابل", "ديالى", "كركوك", "ذي قار", 
-  "ميسان", "المثنى", "صلاح الدين", "الأنبار", "واسط", "دهوك"
+  'بغداد', 'البصرة', 'أربيل', 'النجف', 'كربلاء', 'نينوى',
+  'السليمانية', 'بابل', 'ديالى', 'كركوك', 'ذي قار',
+  'ميسان', 'المثنى', 'صلاح الدين', 'الأنبار', 'واسط', 'دهوك',
 ];
 
 export const StickersSystem: React.FC = () => {
@@ -34,13 +31,11 @@ export const StickersSystem: React.FC = () => {
     setTimeout(() => setMsg(null), 4000);
   };
 
-  // توليد رقم وصل عشوائي فريد بصيغة الشجاع
   const generateWaybillNumber = () => {
     const randomNum = Math.floor(100000 + Math.random() * 900000);
     return `SH-${randomNum}`;
   };
 
-  // حفظ الشحنة وتوليد الملصق
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!storeName.trim() || !recipientPhone.trim() || !amount) {
@@ -63,7 +58,7 @@ export const StickersSystem: React.FC = () => {
         recipient_name: recipientName.trim() || 'زبون عام',
         customer_name: recipientName.trim() || 'زبون عام',
         recipient_phone: recipientPhone.trim(),
-        city: city,
+        city,
         area: area.trim() || 'غير محدد',
         amount: totalAmount,
         delivery_fee: fee,
@@ -74,7 +69,7 @@ export const StickersSystem: React.FC = () => {
         notes: notes.trim() || null,
         status: 'غير مؤكد',
         print_date: today,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
       };
 
       const { data, error } = await supabase
@@ -88,14 +83,13 @@ export const StickersSystem: React.FC = () => {
       } else {
         setLastGenerated(data || newShipment);
         notify(`تم توليد الوصل بنجاح: ${waybill}`);
-        // تصفير حقول الزبون مع إبقاء المتجر لسرعة الإدخال المتكرر
         setRecipientName('');
         setRecipientPhone('');
         setArea('');
         setAmount('');
         setNotes('');
       }
-    } catch (err: any) {
+    } catch {
       notify('حدث خطأ أثناء توليد الوصل', 'error');
     } finally {
       setLoading(false);
@@ -106,313 +100,198 @@ export const StickersSystem: React.FC = () => {
     window.print();
   };
 
-  const resetForm = () => {
-    setStoreName('');
-    setStorePhone('');
-    setRecipientName('');
-    setRecipientPhone('');
-    setCity('بغداد');
-    setArea('');
-    setAmount('');
-    setDeliveryFee('5000');
-    setGoodsType('ملابس / طرود');
-    setPiecesCount('1');
-    setBranch('المركز الرئيسي');
-    setNotes('');
-    setLastGenerated(null);
-    setMsg(null);
-  };
-
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* إشعار العملية */}
+    <div className="flex flex-col gap-6 font-body" dir="rtl">
       {msg && (
         <div
-          className={`p-3.5 rounded-xl text-xs font-bold border flex items-center gap-2 print:hidden ${
+          role="alert"
+          className={`p-3.5 rounded-md font-label text-label-lg border flex items-center gap-2 print:hidden ${
             msg.type === 'error'
-              ? 'bg-rose-50 text-rose-800 border-rose-200'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              ? 'bg-light-error-container text-light-on-error-container border-light-error/30'
+              : 'bg-light-surface-container-low text-success border-success/30'
           }`}
         >
-          {msg.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+          {msg.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
           <span>{msg.text}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* نموذج إدخال الوصل الجديد */}
-        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-amber-200/80 p-5 print:hidden">
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b border-amber-100">
-            <div className="p-1.5 bg-amber-100 text-amber-900 rounded-lg">
-              <PlusCircle size={18} />
-            </div>
-            <div>
-              <h3 className="font-bold text-amber-950 text-sm">توليد وصـل وشحنة جديدة</h3>
-              <p className="text-[11px] text-slate-500">توليد تلقائي للباركود وحفظ مباشر في المنظومة</p>
-            </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 shadow-sm print:hidden flex flex-col gap-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-light-outline-variant">
+            <Barcode size={20} className="text-light-primary" />
+            <h3 className="font-title text-title-lg text-light-on-surface">إنشاء وصل شحنة وتوليد الملصق</h3>
           </div>
 
-          <form onSubmit={handleGenerate} className="space-y-4">
-            {/* بيانات المتجر */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-amber-50/40 p-3 rounded-lg border border-amber-100">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">اسم المتجر / العميل *</label>
-                <input
-                  type="text"
-                  required
-                  value={storeName}
-                  onChange={(e) => setStoreName(e.target.value)}
-                  placeholder="مثال: متجر بغداد ستايل"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
-                />
-              </div>
+          <form onSubmit={handleGenerate} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">اسم المتجر / البيج *</span>
+              <input
+                type="text"
+                required
+                value={storeName}
+                onChange={(e) => setStoreName(e.target.value)}
+                placeholder="مثال: متجر بغداد"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
+              />
+            </label>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">هاتف المتجر</label>
-                <input
-                  type="tel"
-                  value={storePhone}
-                  onChange={(e) => setStorePhone(e.target.value)}
-                  placeholder="07XXXXXXXXX"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
-                  dir="ltr"
-                />
-              </div>
-            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">هاتف المتجر</span>
+              <input
+                type="tel"
+                dir="ltr"
+                value={storePhone}
+                onChange={(e) => setStorePhone(e.target.value)}
+                placeholder="07700000000"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:outline-none"
+              />
+            </label>
 
-            {/* بيانات المستلم والعنوان */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">اسم المستلم (الزبون)</label>
-                <input
-                  type="text"
-                  value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
-                  placeholder="اسم المستلم"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                />
-              </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">اسم الزبون</span>
+              <input
+                type="text"
+                value={recipientName}
+                onChange={(e) => setRecipientName(e.target.value)}
+                placeholder="اسم المستلم"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
+              />
+            </label>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">هاتف الزبون *</label>
-                <input
-                  type="tel"
-                  required
-                  value={recipientPhone}
-                  onChange={(e) => setRecipientPhone(e.target.value)}
-                  placeholder="07XXXXXXXXX"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                  dir="ltr"
-                />
-              </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">هاتف الزبون *</span>
+              <input
+                type="tel"
+                dir="ltr"
+                required
+                value={recipientPhone}
+                onChange={(e) => setRecipientPhone(e.target.value)}
+                placeholder="07701234567"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:outline-none"
+              />
+            </label>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">المحافظة *</label>
-                <select
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-2 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white font-semibold"
-                >
-                  {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">المنطقة / العنوان</label>
-                <input
-                  type="text"
-                  value={area}
-                  onChange={(e) => setArea(e.target.value)}
-                  placeholder="مثال: المنصور - شارع 14"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                />
-              </div>
-            </div>
-
-            {/* المبالغ والتفاصيل */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">المبلغ الكلي (د.ع) *</label>
-                <input
-                  type="number"
-                  required
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="مثال: 25000"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20 font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">أجرة التوصيل (د.ع)</label>
-                <input
-                  type="number"
-                  value={deliveryFee}
-                  onChange={(e) => setDeliveryFee(e.target.value)}
-                  placeholder="5000"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">نوع البضاعة</label>
-                <input
-                  type="text"
-                  value={goodsType}
-                  onChange={(e) => setGoodsType(e.target.value)}
-                  placeholder="طرود"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">عدد القطع</label>
-                <input
-                  type="number"
-                  value={piecesCount}
-                  onChange={(e) => setPiecesCount(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                />
-              </div>
-            </div>
-
-            {/* الملاحظات والفرع */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">الفرع المستلم</label>
-                <input
-                  type="text"
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  placeholder="المركز الرئيسي"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">ملاحظات التوصيل للزبون</label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="مثال: يرجى الاتصال قبل الوصول بربع ساعة"
-                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={resetForm}
-                disabled={loading}
-                className="px-4 py-2.5 border border-amber-300 text-amber-900 hover:bg-amber-50 font-bold text-xs rounded-lg transition disabled:opacity-50"
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">المحافظة *</span>
+              <select
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
               >
-                مسح النموذج
-              </button>
+                {CITIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">المنطقة / العنوان</span>
+              <input
+                type="text"
+                value={area}
+                onChange={(e) => setArea(e.target.value)}
+                placeholder="مثال: الكرادة - شارع 62"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">المبلغ الكلي (د.ع) *</span>
+              <input
+                type="number"
+                dir="ltr"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="45000"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">أجرة التوصيل (د.ع)</span>
+              <input
+                type="number"
+                dir="ltr"
+                value={deliveryFee}
+                onChange={(e) => setDeliveryFee(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:outline-none"
+              />
+            </label>
+
+            <label className="sm:col-span-2 flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">ملاحظات</span>
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="أي توجيهات إضافية للمندوب..."
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
+              />
+            </label>
+
+            <div className="sm:col-span-2 flex gap-3 pt-2">
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm transition disabled:opacity-50"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors disabled:opacity-60"
               >
-                {loading ? 'جاري توليد الوصل والباركود...' : 'توليد الوصل وحفظ الشحنة'}
+                <PlusCircle size={18} />
+                <span>{loading ? 'جاري التوليد...' : 'حفظ وتوليد الملصق'}</span>
               </button>
-            </div>
-          </form>
-        </div>
-
-        {/* بطاقة ملصق الشحنة القابل للطباعة الفورية (Sticker Preview) */}
-        <div className="bg-white rounded-xl shadow-sm border border-amber-200/80 p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-amber-100 print:hidden">
-              <div className="flex items-center gap-2">
-                <Printer size={18} className="text-amber-800" />
-                <h3 className="font-bold text-amber-950 text-sm">معاينة الملصق (Sticker)</h3>
-              </div>
               {lastGenerated && (
                 <button
+                  type="button"
                   onClick={handlePrint}
-                  className="px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5 shadow"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container"
                 >
-                  <Printer size={14} />
-                  طباعة الملصق
+                  <Printer size={18} />
+                  <span>طباعة</span>
                 </button>
               )}
             </div>
+          </form>
+        </section>
 
-            {lastGenerated ? (
-              <div id="printable-sticker" className="border-2 border-black p-4 rounded-xl space-y-3 bg-white text-black font-sans">
-                {/* رأس الوصل */}
-                <div className="flex justify-between items-center border-b-2 border-black pb-2 text-center">
-                  <div>
-                    <h2 className="font-black text-sm">منصة الشجاع للتوصيل</h2>
-                    <span className="text-[10px] font-bold">Al-Shujaa Express</span>
-                  </div>
-                  <div className="text-left font-mono">
-                    <span className="text-[10px] block text-slate-600">تاريخ الطباعة</span>
-                    <span className="text-xs font-bold">{lastGenerated.print_date || new Date().toISOString().split('T')[0]}</span>
-                  </div>
-                </div>
-
-                {/* الباركود البصري ورقم الوصل */}
-                <div className="text-center py-2 border-b-2 border-black bg-slate-50 rounded">
-                  <div className="font-mono text-xl tracking-widest font-black py-1">
-                   , | |||| ||, ||||| |||
-                  </div>
-                  <div className="font-mono text-base font-black tracking-wider text-black">
-                    {lastGenerated.waybill_number}
-                  </div>
-                </div>
-
-                {/* بيانات المستلم والمحافظة */}
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between font-bold border-b border-slate-300 pb-1">
-                    <span>المحافظة:</span>
-                    <span className="text-sm font-black bg-black text-white px-2 rounded">{lastGenerated.city}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-slate-200 pb-1">
-                    <span className="text-slate-600">المنطقة:</span>
-                    <span className="font-bold">{lastGenerated.area}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-slate-200 pb-1">
-                    <span className="text-slate-600">المستلم:</span>
-                    <span className="font-bold">{lastGenerated.recipient_name || lastGenerated.customer_name}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-slate-200 pb-1">
-                    <span className="text-slate-600">الهاتف:</span>
-                    <span className="font-mono font-bold" dir="ltr">{lastGenerated.recipient_phone}</span>
-                  </div>
-                  <div className="flex justify-between border-b border-slate-200 pb-1">
-                    <span className="text-slate-600">المتجر:</span>
-                    <span className="font-bold">{lastGenerated.store_name}</span>
-                  </div>
-                  {lastGenerated.notes && (
-                    <div className="text-[11px] bg-slate-100 p-1.5 rounded text-slate-700">
-                      <strong>ملاحظة:</strong> {lastGenerated.notes}
-                    </div>
-                  )}
-                </div>
-
-                {/* المبلغ بخط عريض جداً */}
-                <div className="bg-black text-white p-2.5 rounded-lg text-center mt-3">
-                  <span className="text-[10px] block opacity-80">المبلغ المطلوب تحصيله</span>
-                  <span className="text-lg font-black font-mono">
-                    {(lastGenerated.amount || 0).toLocaleString()} د.ع
-                  </span>
-                </div>
-              </div>
-            ) : (
-              <div className="p-12 text-center text-slate-400 text-xs border-2 border-dashed border-amber-200 rounded-xl space-y-2">
-                <Barcode size={36} className="mx-auto text-amber-300" />
-                <p className="font-bold text-slate-600">لم يتم توليد أي ملصق بعد</p>
-                <p>قم بملء النموذج واضغط «توليد الوصل» لمعاينة وطباعة الملصق فوراً.</p>
-              </div>
-            )}
+        <aside className="lg:col-span-5 bg-light-surface-container-lowest border-2 border-dashed border-light-outline rounded-xl p-6 shadow-sm flex flex-col gap-4">
+          <div className="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+            <span className="font-title text-title-md text-light-on-surface">منصة الشجاع للتوصيل السريع</span>
+            <span className="font-mono text-mono-md text-light-primary font-bold">
+              {lastGenerated?.waybill_number || 'SH-000000'}
+            </span>
           </div>
-        </div>
+
+          <dl className="flex flex-col gap-2 text-body-md">
+            <div className="flex justify-between">
+              <dt className="text-light-on-surface-variant">المتجر:</dt>
+              <dd className="font-title text-light-on-surface">{lastGenerated?.store_name || storeName || '—'}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-light-on-surface-variant">المستلم:</dt>
+              <dd className="font-title text-light-on-surface">{lastGenerated?.recipient_name || recipientName || '—'}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-light-on-surface-variant">الهاتف:</dt>
+              <dd className="font-mono text-light-on-surface">{lastGenerated?.recipient_phone || recipientPhone || '—'}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-light-on-surface-variant">العنوان:</dt>
+              <dd className="font-body text-light-on-surface">
+                {(lastGenerated?.city || city) + ' — ' + (lastGenerated?.area || area || 'غير محدد')}
+              </dd>
+            </div>
+            <div className="flex justify-between pt-2 border-t border-light-outline-variant">
+              <dt className="font-title text-light-on-surface">المبلغ المطلوب:</dt>
+              <dd className="font-mono text-title-md text-light-primary font-bold">
+                {Number(lastGenerated?.amount ?? amount ?? 0).toLocaleString('en-US')} د.ع
+              </dd>
+            </div>
+          </dl>
+        </aside>
       </div>
     </div>
   );
 };
-
-export default StickersSystem;
