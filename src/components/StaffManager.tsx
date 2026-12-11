@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-// ✅ ضع هذا بدلاً منه:
-import { 
-  UserPlus, 
-  Trash2, 
-  UserCheck, 
-  ShieldAlert, 
-  Eye, 
-  EyeOff, 
-  Copy 
+import {
+  UserPlus,
+  Trash2,
+  UserCheck,
+  ShieldAlert,
+  Eye,
+  EyeOff,
+  Copy,
 } from 'lucide-react';
 
 interface Staff {
@@ -60,7 +59,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ isLeader }) => {
       } else if (data) {
         setStaff(data as Staff[]);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
     }
   };
@@ -78,13 +77,10 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ isLeader }) => {
 
     try {
       setLoading(true);
-      // 1. إنشاء الحساب في Supabase Auth
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: email.trim(),
         password: password.trim(),
-        options: {
-          data: { name: name.trim() }
-        }
+        options: { data: { name: name.trim() } },
       });
 
       if (authError) {
@@ -98,18 +94,15 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ isLeader }) => {
         return;
       }
 
-      // 2. حفظ البيانات بما فيها كلمة السر والبريد لكي يراها القائد
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .upsert([
-          { 
-            id: userId, 
-            name: name.trim(), 
-            email: email.trim(), 
-            password: password.trim(), 
-            role: role 
-          }
-        ]);
+      const { error: profileError } = await supabase.from('profiles').upsert([
+        {
+          id: userId,
+          name: name.trim(),
+          email: email.trim(),
+          password: password.trim(),
+          role,
+        },
+      ]);
 
       if (profileError) {
         notify('تم إنشاء البريد ولكن حدث خطأ في حفظ بيانات الملف: ' + profileError.message, 'error');
@@ -121,7 +114,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ isLeader }) => {
         setRole('employee');
         loadStaff();
       }
-    } catch (err: any) {
+    } catch {
       notify('حدث خطأ غير متوقع', 'error');
     } finally {
       setLoading(false);
@@ -143,7 +136,7 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ isLeader }) => {
         notify(`تم حذف الموظف (${staffName}) بنجاح`);
         loadStaff();
       }
-    } catch (err: any) {
+    } catch {
       notify('حدث خطأ أثناء تنفيذ الحذف', 'error');
     }
   };
@@ -151,24 +144,25 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ isLeader }) => {
   const getRoleBadge = (roleName: string) => {
     switch (roleName) {
       case 'leader':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">قائد النظام</span>;
+        return <span className="px-2.5 py-1 rounded-full font-label text-label-sm bg-light-surface-container text-light-primary">قائد النظام</span>;
       case 'accountant':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">محاسب</span>;
+        return <span className="px-2.5 py-1 rounded-full font-label text-label-sm bg-light-surface-container-low text-light-tertiary">محاسب</span>;
       case 'courier':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">مندوب توصيل</span>;
+        return <span className="px-2.5 py-1 rounded-full font-label text-label-sm bg-light-surface-container-low text-success">مندوب توصيل</span>;
       default:
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">موظف تشغيلي</span>;
+        return <span className="px-2.5 py-1 rounded-full font-label text-label-sm bg-light-surface-container-low text-light-on-surface-variant">موظف تشغيلي</span>;
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6 font-body" dir="rtl">
       {msg && (
         <div
-          className={`p-3.5 rounded-lg text-sm font-medium border flex items-center gap-2 ${
+          role="alert"
+          className={`p-3.5 rounded-md font-label text-label-lg border flex items-center gap-2 ${
             msg.type === 'error'
-              ? 'bg-red-50 text-red-700 border-red-200'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              ? 'bg-light-error-container text-light-on-error-container border-light-error/30'
+              : 'bg-light-surface-container-low text-success border-success/30'
           }`}
         >
           {msg.type === 'error' ? <ShieldAlert size={18} /> : <UserCheck size={18} />}
@@ -176,188 +170,140 @@ export const StaffManager: React.FC<StaffManagerProps> = ({ isLeader }) => {
         </div>
       )}
 
-      {/* نموذج إضافة موظف جديد - يظهر للقائد فقط */}
       {isLeader && (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b border-slate-100">
-            <UserPlus size={18} className="text-blue-800" />
-            <h3 className="font-bold text-slate-800 text-sm">إضافة موظف جديد للنظام</h3>
+        <section className="bg-light-surface-container-lowest rounded-xl shadow-sm border border-light-outline-variant p-6 flex flex-col gap-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-light-outline-variant">
+            <UserPlus size={18} className="text-light-primary" />
+            <h3 className="font-title text-title-lg text-light-on-surface">إضافة موظف جديد للنظام</h3>
           </div>
 
-          <form onSubmit={handleAddStaff} className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">الاسم الكامل *</label>
+          <form onSubmit={handleAddStaff} className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">الاسم الكامل *</span>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="اسم الموظف"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">البريد الإلكتروني *</label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">البريد الإلكتروني *</span>
               <input
                 type="email"
+                dir="ltr"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="user@shujaa.com"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800"
+                placeholder="staff@shujja.iq"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:outline-none"
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">كلمة المرور / الرمز *</label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">كلمة المرور *</span>
               <input
                 type="text"
+                dir="ltr"
                 required
-                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="كلمة المرور"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800 font-mono"
+                placeholder="••••••"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:outline-none"
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">نوع الدور *</label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface">الصلاحية</span>
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as any)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-800 bg-white"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
               >
                 <option value="employee">موظف تشغيلي</option>
                 <option value="courier">مندوب توصيل</option>
                 <option value="accountant">محاسب</option>
-                <option value="leader">قائد / مدير نظام</option>
+                <option value="leader">قائد النظام</option>
               </select>
-            </div>
+            </label>
 
-            <div className="flex items-end">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-2 px-4 rounded-lg bg-blue-800 hover:bg-blue-900 text-white font-semibold text-xs shadow-sm transition disabled:opacity-50"
-              >
-                {loading ? 'جاري الإضافة...' : 'حفظ الموظف'}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors disabled:opacity-60"
+            >
+              <UserPlus size={18} />
+              <span>{loading ? 'جاري الإضافة...' : 'إضافة'}</span>
+            </button>
           </form>
-        </div>
+        </section>
       )}
 
-      {/* جدول كادر العمل */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-800 text-xs">قائمة كادر العمل والبيانات السرية</span>
-            {isLeader && (
-              <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded font-semibold">
-                عرض خاص بالقائد
-              </span>
-            )}
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold text-xs">
-            {staff.length} حساب
-          </span>
-        </div>
-
-        {staff.length === 0 ? (
-          <div className="p-8 text-center text-slate-500 text-xs">لا يوجد موظفون مسجلون في النظام حتى الآن.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs">
-              <thead className="bg-slate-100/75 border-b border-slate-200 text-slate-600">
-                <tr>
-                  <th className="py-2.5 px-4 font-semibold">اسم الموظف</th>
-                  <th className="py-2.5 px-4 font-semibold">الدور / الصلاحية</th>
-                  {isLeader && <th className="py-2.5 px-4 font-semibold">البريد الإلكتروني</th>}
-                  {isLeader && <th className="py-2.5 px-4 font-semibold">كلمة المرور</th>}
-                  {isLeader && <th className="py-2.5 px-4 font-semibold text-center">إجراءات</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {staff.map((member) => {
-                  const isPassVisible = visiblePasswords[member.id] || false;
-                  return (
-                    <tr key={member.id} className="hover:bg-slate-50/70 transition">
-                      <td className="py-3 px-4 font-bold text-slate-800">{member.name}</td>
-                      <td className="py-3 px-4">{getRoleBadge(member.role)}</td>
-                      
-                      {/* البريد الإلكتروني (للقائد فقط) */}
-                      {isLeader && (
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-slate-700 bg-slate-100 px-2 py-1 rounded text-[11px]">
-                              {member.email || 'غير مسجل'}
-                            </span>
-                            {member.email && (
-                              <button
-                                onClick={() => copyToClipboard(member.email, 'البريد الإلكتروني')}
-                                title="نسخ البريد"
-                                className="text-slate-400 hover:text-blue-700 transition"
-                              >
-                                <Copy size={13} />
-                              </button>
-                            )}
-                          </div>
-                        </td>
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl shadow-sm overflow-x-auto">
+        <header className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
+          <h3 className="font-title text-title-lg text-light-on-surface">أعضاء الكادر المسجلين ({staff.length})</h3>
+        </header>
+        <table className="w-full text-right border-collapse">
+          <thead>
+            <tr className="bg-light-surface-container-low border-b border-light-outline-variant">
+              <th className="px-6 py-3 font-label text-label-sm text-light-on-surface-variant">الاسم</th>
+              <th className="px-6 py-3 font-label text-label-sm text-light-on-surface-variant">البريد الإلكتروني</th>
+              <th className="px-6 py-3 font-label text-label-sm text-light-on-surface-variant">الصلاحية</th>
+              {isLeader && <th className="px-6 py-3 font-label text-label-sm text-light-on-surface-variant">كلمة المرور</th>}
+              {isLeader && <th className="px-6 py-3 font-label text-label-sm text-light-on-surface-variant">إجراءات</th>}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-light-outline-variant">
+            {staff.map((member) => (
+              <tr key={member.id} className="hover:bg-light-surface-container-low/50">
+                <td className="px-6 py-4 font-title text-body-md text-light-on-surface">{member.name}</td>
+                <td className="px-6 py-4 font-mono text-mono-md text-light-on-surface-variant">{member.email}</td>
+                <td className="px-6 py-4">{getRoleBadge(member.role)}</td>
+                {isLeader && (
+                  <td className="px-6 py-4">
+                    <div className="inline-flex items-center gap-2 font-mono text-mono-md">
+                      <span>{visiblePasswords[member.id] ? member.password || '—' : '••••••••'}</span>
+                      <button
+                        type="button"
+                        onClick={() => togglePasswordVisibility(member.id)}
+                        className="p-1 text-light-on-surface-variant hover:text-light-primary"
+                        aria-label="إظهار أو إخفاء كلمة المرور"
+                      >
+                        {visiblePasswords[member.id] ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                      {member.password && (
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(member.password!, 'كلمة المرور')}
+                          className="p-1 text-light-on-surface-variant hover:text-light-primary"
+                          aria-label="نسخ"
+                        >
+                          <Copy size={15} />
+                        </button>
                       )}
-
-                      {/* كلمة المرور (للقائد فقط) */}
-                      {isLeader && (
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-slate-800 bg-amber-50/80 border border-amber-200/60 px-2 py-1 rounded text-[11px] tracking-wider">
-                              {member.password ? (isPassVisible ? member.password : '••••••••') : 'غير محفوظة'}
-                            </span>
-                            {member.password && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => togglePasswordVisibility(member.id)}
-                                  className="text-slate-400 hover:text-slate-700 transition"
-                                  title={isPassVisible ? 'إخفاء' : 'إظهار'}
-                                >
-                                  {isPassVisible ? <EyeOff size={14} /> : <Eye size={14} />}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => copyToClipboard(member.password!, 'كلمة المرور')}
-                                  className="text-slate-400 hover:text-blue-700 transition"
-                                  title="نسخ كلمة المرور"
-                                >
-                                  <Copy size={13} />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      )}
-
-                      {/* حذف الموظف (للقائد فقط) */}
-                      {isLeader && (
-                        <td className="py-3 px-4 text-center">
-                          <button
-                            onClick={() => handleDeleteStaff(member.id, member.name)}
-                            title="حذف هذا الموظف"
-                            className="p-1.5 rounded-md text-red-600 hover:bg-red-50 transition border border-transparent hover:border-red-200"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                    </div>
+                  </td>
+                )}
+                {isLeader && (
+                  <td className="px-6 py-4">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteStaff(member.id, member.name)}
+                      className="p-1.5 rounded-md text-light-error hover:bg-light-error-container"
+                      aria-label="حذف الموظف"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 };
