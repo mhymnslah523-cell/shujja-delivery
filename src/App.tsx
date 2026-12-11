@@ -26,7 +26,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col" dir="rtl" style={{ minHeight: "100vh" }}>
+    <div className="min-h-screen w-full `bg-light-surface text-light-on-surface font-body antialiased overflow-x-hidden` flex flex-col" dir="rtl" style={{ minHeight: "100vh" }}>
       {loading ? (
         <div className="flex-1 flex items-center justify-center text-orange-400 font-bold" style={{ minHeight: "100vh" }}>
           جارٍ تشغيل منظومة شجاع...
