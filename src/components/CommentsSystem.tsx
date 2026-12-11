@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { 
-  MessageSquare, Send, CheckCircle2, Clock, 
-  Trash2, Search, RefreshCw, AlertCircle
+import {
+  MessageSquare,
+  Send,
+  CheckCircle2,
+  Clock,
+  Trash2,
+  Search,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
 
 export interface ShipmentComment {
@@ -21,7 +27,6 @@ export const CommentsSystem: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('الكل');
 
-  // حقول نموذج الملاحظة الجديدة
   const [waybillNumber, setWaybillNumber] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
   const [issue, setIssue] = useState('');
@@ -33,7 +38,6 @@ export const CommentsSystem: React.FC = () => {
     setTimeout(() => setMsg(null), 4000);
   };
 
-  // جلب الملاحظات من جدول shipment_comments
   const fetchComments = async () => {
     setIsLoading(true);
     try {
@@ -63,7 +67,6 @@ export const CommentsSystem: React.FC = () => {
     fetchComments();
   }, [statusFilter]);
 
-  // إضافة ملاحظة جديدة
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!waybillNumber.trim() || !issue.trim()) {
@@ -73,7 +76,6 @@ export const CommentsSystem: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      // محاولة جلب هاتف المستلم تلقائياً من جدول الشحنات إن لم يكتب
       let phone = recipientPhone.trim();
       if (!phone) {
         const { data: shipment } = await supabase
@@ -93,8 +95,8 @@ export const CommentsSystem: React.FC = () => {
           recipient_phone: phone || null,
           issue: issue.trim(),
           status: 'قيد المعالجة',
-          created_at: new Date().toISOString()
-        }
+          created_at: new Date().toISOString(),
+        },
       ]);
 
       if (error) {
@@ -106,14 +108,13 @@ export const CommentsSystem: React.FC = () => {
         setIssue('');
         fetchComments();
       }
-    } catch (err: any) {
+    } catch {
       notify('حدث خطأ أثناء الإضافة', 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // تحديث حالة الملاحظة (حل المشكلة)
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     try {
       const { error } = await supabase
@@ -122,8 +123,8 @@ export const CommentsSystem: React.FC = () => {
         .eq('id', id);
 
       if (!error) {
-        setComments(prev =>
-          prev.map(c => (c.id === id ? { ...c, status: newStatus } : c))
+        setComments((prev) =>
+          prev.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
         );
       }
     } catch (err) {
@@ -131,20 +132,18 @@ export const CommentsSystem: React.FC = () => {
     }
   };
 
-  // حذف ملاحظة
   const handleDeleteComment = async (id: string) => {
     if (!window.confirm('هل أنت متأكد من حذف هذه الملاحظة نهائياً؟')) return;
     try {
       const { error } = await supabase.from('shipment_comments').delete().eq('id', id);
       if (!error) {
-        setComments(prev => prev.filter(c => c.id !== id));
+        setComments((prev) => prev.filter((c) => c.id !== id));
       }
     } catch (err) {
       console.error(err);
     }
   };
 
-  // فتح واتساب بمحتوى المشكلة ورقم الوصل
   const openWhatsApp = (phone?: string, waybill?: string, note?: string) => {
     if (!phone) {
       alert('لا يوجد رقم هاتف مسجل لهذه الملاحظة');
@@ -155,8 +154,7 @@ export const CommentsSystem: React.FC = () => {
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank');
   };
 
-  // التصفية بالبحث
-  const filteredComments = comments.filter(c => {
+  const filteredComments = comments.filter((c) => {
     if (!searchTerm.trim()) return true;
     return (
       c.waybill_number.includes(searchTerm.trim()) ||
@@ -166,199 +164,191 @@ export const CommentsSystem: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* إشعار النجاح / الخطأ */}
+    <div className="flex flex-col gap-6 font-body" dir="rtl">
       {msg && (
         <div
-          className={`p-3.5 rounded-xl text-xs font-bold border flex items-center gap-2 ${
+          role="alert"
+          className={`p-3.5 rounded-md font-label text-label-lg border flex items-center gap-2 ${
             msg.type === 'error'
-              ? 'bg-rose-50 text-rose-800 border-rose-200'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              ? 'bg-light-error-container text-light-on-error-container border-light-error/30'
+              : 'bg-light-surface-container-low text-success border-success/30'
           }`}
         >
-          {msg.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+          {msg.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
           <span>{msg.text}</span>
         </div>
       )}
 
-      {/* نموذج تسجيل ملاحظة أو مشكلة جديدة */}
-      <div className="bg-white rounded-xl shadow-sm border border-amber-200/80 p-5">
-        <div className="flex items-center gap-2 pb-3 mb-4 border-b border-amber-100">
-          <div className="p-1.5 bg-amber-100 text-amber-900 rounded-lg">
-            <MessageSquare size={18} />
-          </div>
-          <h3 className="font-bold text-amber-950 text-sm">تسجيل ملاحظة / رد على شحنة</h3>
-        </div>
-
-        <form onSubmit={handleAddComment} className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">رقم الوصل *</label>
-            <input
-              type="text"
-              required
-              value={waybillNumber}
-              onChange={(e) => setWaybillNumber(e.target.value)}
-              placeholder="مثال: SH-1002"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20 font-mono"
-            />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 shadow-sm flex flex-col gap-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-light-outline-variant">
+            <div className="w-9 h-9 rounded-md bg-light-surface-container text-light-primary flex items-center justify-center">
+              <MessageSquare size={18} />
+            </div>
+            <h3 className="font-title text-title-lg text-light-on-surface">تسجيل ملاحظة / رد على شحنة</h3>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">هاتف الزبون (اختياري)</label>
-            <input
-              type="tel"
-              value={recipientPhone}
-              onChange={(e) => setRecipientPhone(e.target.value)}
-              placeholder="078XXXXXXXX"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
-              dir="ltr"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="block text-xs font-bold text-slate-700 mb-1">الملاحظة أو سبب المشكلة *</label>
-            <div className="flex gap-2">
+          <form onSubmit={handleAddComment} className="flex flex-col gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-lg text-light-on-surface">رقم الوصل *</span>
               <input
                 type="text"
+                dir="ltr"
+                required
+                value={waybillNumber}
+                onChange={(e) => setWaybillNumber(e.target.value)}
+                placeholder="SH-123456"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-lg text-light-on-surface">هاتف المستلم (اختياري)</span>
+              <input
+                type="tel"
+                dir="ltr"
+                value={recipientPhone}
+                onChange={(e) => setRecipientPhone(e.target.value)}
+                placeholder="07701234567"
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-mono text-mono-md text-right focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="font-label text-label-lg text-light-on-surface">تفاصيل الملاحظة *</span>
+              <textarea
+                rows={4}
                 required
                 value={issue}
                 onChange={(e) => setIssue(e.target.value)}
-                placeholder="مثال: الزبون طلب تأجيل التسليم ليوم غد..."
-                className="w-full px-3 py-2 text-xs rounded-lg border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-amber-50/20"
+                placeholder="اكتب الملاحظة أو التوجيه للمندوب..."
+                className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest border border-light-outline text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
               />
+            </label>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors disabled:opacity-60"
+            >
+              <Send size={18} />
+              <span>{isSubmitting ? 'جاري الحفظ...' : 'إرسال الملاحظة'}</span>
+            </button>
+          </form>
+        </section>
+
+        <section className="lg:col-span-8 flex flex-col gap-4">
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant pointer-events-none" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="ابحث برقم الوصل أو الهاتف أو النص..."
+                className="w-full pr-10 pl-3 py-2 rounded-md bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              {['الكل', 'قيد المعالجة', 'تم الحل'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-3 py-1.5 rounded-full font-label text-label-sm transition-colors ${
+                    statusFilter === st
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
               <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow-sm whitespace-nowrap transition disabled:opacity-50"
+                type="button"
+                onClick={fetchComments}
+                aria-label="تحديث"
+                className="p-2 rounded-md bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container"
               >
-                {isSubmitting ? 'جاري الحفظ...' : 'حفظ الملاحظة'}
+                <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
-        </form>
-      </div>
 
-      {/* قائمة الردود والملاحظات */}
-      <div className="bg-white rounded-xl shadow-sm border border-amber-200/80 overflow-hidden">
-        {/* شريط الفلترة والبحث */}
-        <div className="p-4 bg-amber-50/50 border-b border-amber-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1 max-w-md">
-            <div className="relative w-full">
-              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="بحث برقم الوصل أو نص الملاحظة..."
-                className="w-full pr-9 pl-3 py-1.5 text-xs rounded-lg border border-amber-200 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
+          {filteredComments.length === 0 ? (
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-8 text-center text-light-on-surface-variant">
+              لا توجد ملاحظات مطابقة للبحث الحالي.
             </div>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs border border-amber-200 rounded-lg px-2.5 py-1.5 bg-white font-semibold text-slate-700"
-            >
-              <option value="الكل">كل الحالات</option>
-              <option value="قيد المعالجة">قيد المعالجة</option>
-              <option value="محلول">تم الحل (محلول)</option>
-              <option value="بانتظار الرد">بانتظار الرد</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-amber-950 bg-amber-200/80 px-2.5 py-1 rounded-full">
-              {filteredComments.length} ملاحظة
-            </span>
-
-            <button
-              onClick={fetchComments}
-              className="p-1.5 text-slate-600 hover:text-amber-800 rounded-md hover:bg-amber-100"
-              title="تحديث"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        </div>
-
-        {/* عرض الملاحظات */}
-        {filteredComments.length === 0 ? (
-          <div className="p-10 text-center text-slate-500 text-xs font-medium">
-            لا توجد ملاحظات أو ردود مسجلة تطابق بحثك.
-          </div>
-        ) : (
-          <div className="divide-y divide-amber-100/80">
-            {filteredComments.map((c) => (
-              <div key={c.id} className="p-4 hover:bg-amber-50/30 transition flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1 max-w-xl">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-amber-950 bg-amber-100 px-2 py-0.5 rounded text-xs">
-                      #{c.waybill_number}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      c.status === 'محلول' 
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
-                        : 'bg-rose-100 text-rose-800 border border-rose-200'
-                    }`}>
-                      {c.status}
-                    </span>
-                    <span className="text-[11px] text-slate-500 flex items-center gap-1 font-mono">
-                      <Clock size={12} />
-                      {new Date(c.created_at).toLocaleString('ar-IQ')}
+          ) : (
+            <div className="flex flex-col gap-3">
+              {filteredComments.map((c) => (
+                <article
+                  key={c.id}
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5 shadow-sm flex flex-col gap-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-mono-md text-light-on-surface font-semibold">{c.waybill_number}</span>
+                      {c.recipient_phone && (
+                        <span className="font-mono text-label-sm text-light-on-surface-variant" dir="ltr">
+                          {c.recipient_phone}
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full font-label text-label-sm inline-flex items-center gap-1 ${
+                        c.status === 'تم الحل'
+                          ? 'bg-light-surface-container-low text-success'
+                          : 'bg-light-surface-container text-light-primary'
+                      }`}
+                    >
+                      {c.status === 'تم الحل' ? <CheckCircle2 size={14} /> : <Clock size={14} />}
+                      <span>{c.status}</span>
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-800 font-semibold pt-1">
-                    {c.issue}
-                  </p>
-                </div>
+                  <p className="font-body text-body-md text-light-on-surface">{c.issue}</p>
 
-                <div className="flex items-center gap-2">
-                  {/* زر الواتساب */}
-                  {c.recipient_phone && (
-                    <button
-                      onClick={() => openWhatsApp(c.recipient_phone, c.waybill_number, c.issue)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold rounded-lg transition"
-                      title="مراسلة عبر واتساب"
-                    >
-                      <Send size={13} />
-                      <span>واتساب</span>
-                    </button>
-                  )}
-
-                  {/* تغيير الحالة */}
-                  {c.status !== 'محلول' ? (
-                    <button
-                      onClick={() => handleUpdateStatus(c.id, 'محلول')}
-                      className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition"
-                    >
-                      تحديد كمحلول
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleUpdateStatus(c.id, 'قيد المعالجة')}
-                      className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-lg transition"
-                    >
-                      إعادة للمعالجة
-                    </button>
-                  )}
-
-                  {/* حذف */}
-                  <button
-                    onClick={() => handleDeleteComment(c.id)}
-                    className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                    title="حذف"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <span className="font-label text-label-sm text-light-on-surface-variant">
+                      {new Date(c.created_at).toLocaleString('ar-IQ')}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {c.recipient_phone && (
+                        <button
+                          type="button"
+                          onClick={() => openWhatsApp(c.recipient_phone, c.waybill_number, c.issue)}
+                          className="px-3 py-1.5 rounded-md bg-light-surface-container-low text-success border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container"
+                        >
+                          واتساب
+                        </button>
+                      )}
+                      {c.status !== 'تم الحل' && (
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateStatus(c.id, 'تم الحل')}
+                          className="px-3 py-1.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
+                        >
+                          تحديد كـ تم الحل
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteComment(c.id)}
+                        aria-label="حذف"
+                        className="p-1.5 rounded-md text-light-error hover:bg-light-error-container"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
 };
-
-export default CommentsSystem;
